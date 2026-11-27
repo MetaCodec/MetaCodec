@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111414">
+  <meta name="description" content="在同一段视频上对照六种软件编码格式的重建画面、码率、画质和速度。">
+  <title>Codec Lab · 视频编码评测</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="Codec Lab 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Codec<span class="brand-accent"> Lab</span></span>
+      </a>
+      <nav aria-label="页面导航">
+        <a href="#compare">画面对照</a>
+        <a href="#charts">评测曲线</a>
+        <a href="#method">测试方法</a>
+      </nav>
+      <a class="source-link" href="https://github.com/CosmicWalter/openvvc-lab">GitHub</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow"><span></span> 软件编码评测</p>
+        <h1 id="page-title">编码效果，<br class="mobile-only">逐帧可见<span>.</span></h1>
+        <p class="intro-copy">在同一段画面中比较重建细节，查看画质、码率和速度的实际取舍。</p>
+      </div>
+      <div class="format-count"><strong id="format-count">6</strong><span>编码格式</span></div>
+    </section>
+
+    <p class="status" id="status" role="status">正在载入实测数据…</p>
+
+    <section id="compare" class="comparison" aria-labelledby="compare-title" hidden>
+      <div class="section-head">
+        <div><h2 id="compare-title" tabindex="-1">画面对照</h2><p>拖动分隔线，观察同一帧的细节变化。</p></div>
+        <div id="scenes" class="switcher" role="group" aria-label="片源"></div>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="panel viewer-panel">
+          <div class="viewer-toolbar">
+            <div class="clip-text"><strong id="scene-name"></strong><span id="scene-detail"></span></div>
+            <div class="switcher compact" id="zoom-options" role="group" aria-label="画面缩放">
+              <button type="button" data-zoom="1" aria-pressed="true">1×</button>
+              <button type="button" data-zoom="2" aria-pressed="false">2×</button>
+            </div>
+          </div>
+          <div class="viewer" id="viewer">
+            <img id="original" src="./assets/meadow/source/0.webp" alt="参考帧">
+            <img id="encoded" src="./assets/meadow/h266-36/0.webp" alt="编码重建帧">
+            <span class="frame-tag frame-before">参考帧</span>
+            <span class="frame-tag frame-after" id="encoded-label">H.266</span>
+            <span class="divider" aria-hidden="true"><i></i></span>
+            <input type="range" min="0" max="100" value="50" id="split" aria-label="参考帧和重建帧的分隔位置">
+          </div>
+          <div class="viewer-footer">
+            <div id="frames" class="switcher compact" role="group" aria-label="取样帧"></div>
+            <span class="technical" id="frame-meta"></span>
+          </div>
+        </div>
+
+        <aside class="panel controls-panel" aria-label="当前编码档位和实测指标">
+          <p class="control-label">编码格式</p>
+          <div id="codecs" class="codec-grid" role="group" aria-label="编码格式"></div>
+          <div class="label-row">
+            <label class="control-label" for="setting">压缩档位</label>
+            <span id="backend" class="technical"></span>
+          </div>
+          <select id="setting"></select>
+          <dl class="metrics">
+            <div><dt>码率</dt><dd><strong id="rate-value"></strong><span>kb/s</span></dd></div>
+            <div><dt>VMAF-NEG</dt><dd><strong id="vmaf-value"></strong><span>/ 100</span></dd></div>
+            <div><dt>编码速度</dt><dd><strong id="encode-value"></strong><span>fps</span></dd></div>
+            <div><dt>亮度 PSNR</dt><dd><strong id="psnr-value"></strong><span>dB</span></dd></div>
+          </dl>
+        </aside>
+      </div>
+      <p class="caption">取样帧是各格式实际解码得到的重建图，以无损 WebP 展示。指标覆盖该片段的全部帧。</p>
+    </section>
+
+    <section id="charts" class="curves" aria-labelledby="charts-title" hidden>
+      <div class="section-head">
+        <div><h2 id="charts-title">码率与画质曲线</h2><p>点击曲线上的测点，在上方面板查看对应重建画面。</p></div>
+        <div id="metrics-menu" class="switcher" role="group" aria-label="纵轴指标"></div>
+      </div>
+      <div class="panel chart-panel">
+        <div id="legend" class="legend" role="group" aria-label="显示或隐藏曲线"></div>
+        <div id="plot" class="plot">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <div id="plot-buttons"></div>
+          <output id="tooltip" class="tooltip" hidden></output>
+        </div>
+        <p id="plot-empty" class="caption" hidden>至少选择一个编码格式以显示曲线。</p>
+      </div>
+      <details class="panel data-panel">
+        <summary>查看原始测点</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">格式</th><th scope="col">档位</th><th scope="col">码率 (kb/s)</th><th scope="col">VMAF-NEG</th><th scope="col">Y-PSNR (dB)</th><th scope="col">编码 (fps)</th><th scope="col">解码 (fps)</th></tr></thead>
+            <tbody id="measurements"></tbody>
+          </table>
+        </div>
+        <a class="data-link" href="./benchmark.json" download>下载评测 JSON</a>
+      </details>
+    </section>
+
+    <section id="method" class="method" aria-labelledby="method-title">
+      <div class="section-head"><div><h2 id="method-title">测试方法</h2></div></div>
+      <div class="panel method-grid">
+        <div><h3>测试片源</h3><p>两段 480 × 270 的动画节选，各 6 帧。画质和速度数据用于演示比较流程，短片段的 FPS 会受到进程启动的影响。</p></div>
+        <div><h3>指标口径</h3><p>码率按视频载荷计算。画质为亮度 PSNR 与 VMAF-NEG，按帧对齐。编码请求 4 线程，解码请求 1 线程。AV2 使用 AVM 参考实现。</p></div>
+        <div><h3>出处与许可</h3><p>《Big Buck Bunny》 © 2008 Blender Foundation。节选经过缩放、抽帧和重编码。<span class="method-links"><a href="https://peach.blender.org/about/">项目资料</a><a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a><a href="https://github.com/renesas-rz/media/tree/main/Big_Buck_Bunny">源片</a></span></p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer"><span>Codec Lab</span><a href="https://github.com/CosmicWalter/openvvc-lab">源代码与复现方法</a></footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+.build/
+__pycache__/
+*.y4m
+*.yuv
+*.266
+*.vvc
