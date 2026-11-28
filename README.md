@@ -65,7 +65,7 @@ AV2 可选后端使用 AOMedia AVM v1.0.0 的 `avmenc` 和 `avmdec`，可通过 
 
 ## GitHub Pages 展示
 
-[Codec Lab 在线展示](https://cosmicwalter.github.io/openvvc-lab/) 包含逐帧画面对照、交互曲线和原始测点下载。页面从 `main` 分支的 `docs/` 发布。
+[Codec Lab 在线展示](https://metacodec.github.io/openvvc-lab/) 包含逐帧画面对照、交互曲线和原始测点下载。页面从 `main` 分支的 `docs/` 发布。
 
 重建展示数据需要 VVenC、AVM、FFmpeg（含 libvmaf 和 libwebp）及 FFprobe。下列命令使用获许可的公开节选，生成页面的 JSON 和无损 WebP 预览。
 
