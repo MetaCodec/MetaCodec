@@ -93,10 +93,6 @@ python3 -m http.server 8765 -d docs
 
 复现时用 FFmpeg 的 `testsrc2=size=1280x720:rate=30` 生成 60 帧，指定 `-strict -1 -pix_fmt yuv420p10le` 输出 Y4M，再用 `bench` 指定 `--presets medium --qps 32 --alf preset off`。这组数字只描述该合成片源和该次测量。
 
-## 技术来源
-
-- **腾讯 Tencent266/O266**。公开论文介绍了 SIMD、数据级和任务级并行，也分别报告移动 ARM 和桌面平台的解码表现。本项目通过 VVdeC 接入 CPU SIMD 和多线程，支持显式设置解码线程数。公开的 O266player 提供播放器源码，解码器评估包以二进制形式分发，其条款限制反编译。 [腾讯团队论文解读](https://developer.cloud.tencent.com/article/1943193) · [O266player](https://github.com/TencentCloud/O266player)
-- **阿里 Ali266**。公开论文和分享介绍了分档预设、快速块划分与模式决策、码率控制。本项目用 VVenC 预设和码率控制建立基线，并在同一片源上搜索预设和 QP。 [Ali266 论文](https://confcats-event-sessions.s3.amazonaws.com/iscas22/papers/2278.pdf) · [阿里云技术分享](https://developer.aliyun.com/article/1308116)
-- **字节 BVC2**。火山引擎披露了移动端 CPU/GPU 协同解码。腾讯和高通也公开了评估将 ALF 卸载到 GPU 的资料。当前实现保持纯 CPU，通过可复现的 ALF/CCALF 开关实验衡量特定编码工具对解码的影响。 [火山引擎技术分享](https://developer.volcengine.com/articles/7057095195187216397) · [高通 ALF 报告](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/80-NB925-21_AA_Offloading_Optimization_VVC_Adreno_GPUs.pdf)
+## 许可
 
 本项目源码使用 [MIT](LICENSE)。上游分别保留 [VVenC Clear BSD](https://github.com/fraunhoferhhi/vvenc/blob/v1.14.0/LICENSE.txt) 和 [VVdeC Clear BSD](https://github.com/fraunhoferhhi/vvdec/blob/v3.3.0/LICENSE.txt) 许可和声明，两者均未授予专利许可。
