@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111414">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./local.css">
+  <link rel="stylesheet" href="./browser.css">
+  <script type="module" src="./browser.js"></script>
+  <title>浏览器编码评测 · MetaCodec</title>
+</head>
+<body>
+  <header class="topbar"><div class="shell top-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Meta<span class="brand-accent">Codec</span></span></a>
+    <a class="source-link" href="./">公开评测</a>
+  </div></header>
+  <main class="shell">
+    <section class="intro"><div>
+      <h1>浏览器编码评测<span>.</span></h1>
+      <p class="intro-copy">测试当前浏览器的原生编码器。片源和结果保留在此标签页。</p>
+    </div></section>
+    <div class="lab-grid">
+      <section class="panel lab-card">
+        <h2>选择片源与码率</h2>
+        <form id="run-form">
+          <label class="stack">自选视频（可选）
+            <input id="video" type="file" accept="video/*,.mp4,.webm,.mov">
+          </label>
+          <p class="caption">默认使用内置动态测试图。所有格式统一测试 640×360、24 fps、最多 36 帧。</p>
+          <div class="lab-fields">
+            <label class="stack">目标码率
+              <select id="bitrate"><option value="250000">250 kb/s</option><option value="500000" selected>500 kb/s</option><option value="1000000">1,000 kb/s</option></select>
+            </label>
+            <label class="stack">浏览器加速偏好
+              <select id="accel"><option value="no-preference">自动</option><option value="prefer-software">优先软件</option><option value="prefer-hardware">优先硬件</option></select>
+            </label>
+          </div>
+          <button class="bench-primary" type="submit" disabled>开始评测</button>
+        </form>
+        <p id="run-status" role="status" aria-live="polite">正在检测当前浏览器…</p>
+      </section>
+      <section class="panel lab-card">
+        <h2>此设备的编码支持</h2>
+        <div id="formats" class="native-formats" role="group" aria-label="选择可用的编码器"></div>
+        <p class="caption">按当前分辨率、码率和加速偏好探测。H.266 与 AV2 的独立 WebAssembly 后端尚未接入。</p>
+      </section>
+    </div>
+    <section class="curves" id="results" hidden>
+      <div class="section-head"><div><h2>浏览器实测结果</h2><p>实际码率可能偏离目标。选择一个测点查看重建画面。</p></div></div>
+      <div class="panel lab-card">
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">格式</th><th scope="col">实际码率 (kb/s)</th><th scope="col">彩色 PSNR (dB)</th><th scope="col">编码 (fps)</th><th scope="col">编码耗时 (ms)</th></tr></thead>
+            <tbody id="browser-rows"></tbody></table>
+        </div>
+        <div id="browser-preview" class="browser-preview" hidden>
+          <figure><canvas id="reference-frame" width="640" height="360" aria-label="参考画面"></canvas><figcaption>参考画面</figcaption></figure>
+          <figure><canvas id="decoded-frame" width="640" height="360" aria-label="重建画面"></canvas><figcaption id="decoded-caption">重建画面</figcaption></figure>
+        </div>
+        <p class="caption">彩色 PSNR 按浏览器输出的 8 位 RGB 像素计算。编码耗时包含提交帧和等待编码器完成，不含选片、解码和画质计算。浏览器指标与软件编码基准使用不同口径。</p>
+      </div>
+    </section>
+  </main>
+  <footer class="shell site-footer"><a href="./local.html">本地原生软件编码器</a><a href="https://github.com/MetaCodec/MetaCodec">源代码</a></footer>
+</body>
+</html>

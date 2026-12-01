@@ -1,0 +1,10 @@
+.native-formats { display: grid; gap: 7px; margin: 16px 0; }
+.native-formats label { display: grid; grid-template-columns: 19px minmax(44px, auto) 1fr; align-items: center; gap: 8px; padding: 8px 10px; background: #151817; border: 1px solid var(--line); border-radius: 7px; }
+.native-formats label:has(input:checked) { border-color: #65824d; }
+.native-formats input { margin: 0; }
+.native-formats label span { justify-self: end; color: var(--muted); font-size: .8rem; text-align: right; }
+.browser-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 15px; }
+.browser-preview figure { margin: 0; min-width: 0; }
+.browser-preview canvas { display: block; width: 100%; height: auto; border-radius: 7px; image-rendering: auto; }
+.browser-preview figcaption { color: var(--muted); padding-top: 6px; font-size: .85rem; }
+@media (max-width: 520px) { .browser-preview { grid-template-columns: minmax(0, 1fr); } }
