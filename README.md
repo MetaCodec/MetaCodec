@@ -1,6 +1,6 @@
-# OpenVVC Lab
+# MetaCodec
 
-H.266/VVC 纯 CPU 软件编解码和调参原型。编码和解码内核分别来自 [VVenC](https://github.com/fraunhoferhhi/vvenc/tree/v1.14.0) 和 [VVdeC](https://github.com/fraunhoferhhi/vvdec/tree/v3.3.0)。本项目实现命令行、独立解码交叉校验和面向播放端的参数搜索。
+MetaCodec 是一个多格式纯 CPU 视频编码实验与评测项目，评测覆盖 H.264、H.265、H.266、VP9、AV1 和 AV2。项目同时提供 H.266/VVC 编解码和调参工具。编码和解码内核分别来自 [VVenC](https://github.com/fraunhoferhhi/vvenc/tree/v1.14.0) 和 [VVdeC](https://github.com/fraunhoferhhi/vvdec/tree/v3.3.0)。本项目实现命令行、独立解码交叉校验和面向播放端的参数搜索。
 
 ## 构建与试用
 
@@ -65,7 +65,7 @@ AV2 可选后端使用 AOMedia AVM v1.0.0 的 `avmenc` 和 `avmdec`，可通过 
 
 ## GitHub Pages 展示
 
-[Codec Lab 在线展示](https://metacodec.github.io/openvvc-lab/) 包含逐帧画面对照、交互曲线和原始测点下载。页面从 `main` 分支的 `docs/` 发布。
+[MetaCodec 在线展示](https://metacodec.github.io/MetaCodec/) 包含逐帧画面对照、交互曲线和原始测点下载。页面从 `main` 分支的 `docs/` 发布。
 
 重建展示数据需要 VVenC、AVM、FFmpeg（含 libvmaf 和 libwebp）及 FFprobe。下列命令使用获许可的公开节选，生成页面的 JSON 和无损 WebP 预览。
 
