@@ -34,7 +34,7 @@ python3 codec_bench.py run input.y4m --codecs h265 h266 av1 > report.json
 python3 codec_bench.py compare report.json report.json --baseline-codec h265 --candidate-codec h266
 ```
 
-`compare` 在同一片源的重叠画质区间计算 BD-rate 和编码速度比值。比较 VVenC 补丁时，可用 `run --codecs h266 --vvenc <候选二进制>` 指定候选构建。
+`compare` 在同一片源的重叠画质区间计算 BD-rate 和编码速度比值。比较 VVenC 补丁时，可用 `run --codecs h266 --vvenc <候选二进制>` 指定候选构建。 H.266 内核改动在 VVenC Fork 中维护。 [MetaCodec/vvenc 接入与同步](https://github.com/MetaCodec/vvenc/tree/main/metacodec)
 
 ## H.266 命令行
 
