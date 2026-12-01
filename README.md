@@ -96,3 +96,19 @@ python3 -m http.server 8765 -d docs
 ## 许可
 
 本项目源码使用 [MIT](LICENSE)。上游分别保留 [VVenC Clear BSD](https://github.com/fraunhoferhhi/vvenc/blob/v1.14.0/LICENSE.txt) 和 [VVdeC Clear BSD](https://github.com/fraunhoferhhi/vvdec/blob/v3.3.0/LICENSE.txt) 许可和声明，两者均未授予专利许可。
+
+## 本地浏览器评测
+
+通过 [本地评测入口](https://metacodec.github.io/MetaCodec/local.html) 可在浏览器打开已有的评测 JSON。运行新评测需要在自己的机器上启动服务。
+
+```sh
+git clone https://github.com/MetaCodec/MetaCodec.git
+cd MetaCodec
+./build.sh              # H.266 后端
+# ./build.sh --av2      # 可选 AV2 参考后端
+python3 local_bench.py
+```
+
+打开命令输出的本地地址，选择 MP4 或 Y4M、编码格式、线程数和帧数。需要 FFmpeg 和 FFprobe，H.264、H.265、VP9、AV1 使用 FFmpeg 中对应的编码器。勾选 VMAF-NEG 需要 libvmaf。服务会取片源开头的帧，统一为逐行 4:2:0 Y4M，再沿用命令行评测的编码档位和指标；每次只运行一项任务。任务完成后可下载 JSON，稍后在 Pages 上重新打开。
+
+服务仅监听本地回环地址。若运行在自己的远程服务器，可用 `ssh -L 8765:127.0.0.1:8765 user@server` 转发，再访问浏览器本地地址。片源和报告不会发送到 GitHub Pages。

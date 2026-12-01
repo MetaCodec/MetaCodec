@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111414">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./local.css">
+  <script type="module" src="./local.js"></script>
+  <title>本地编码评测 · MetaCodec</title>
+</head>
+<body>
+  <header class="topbar"><div class="shell top-inner">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> <span>Meta<span class="brand-accent">Codec</span></span></a>
+    <a class="source-link" href="./">公开评测</a>
+  </div></header>
+  <main class="shell">
+    <section class="intro"><div>
+      <p class="eyebrow"><span></span> 多格式编码对照</p>
+      <h1>本地编码评测<span>.</span></h1>
+      <p class="intro-copy">用自己的片源和 CPU，测量码率、画质与编解码速度。</p>
+    </div></section>
+    <div class="lab-grid">
+      <section class="panel lab-card" id="setup">
+        <h2>启动本地服务</h2>
+        <p>在已克隆的 MetaCodec 仓库目录运行命令。选片、编码和报告生成都在本地服务完成。</p>
+        <pre><code>python3 local_bench.py</code></pre>
+        <div class="lab-actions"><a class="bench-primary" href="http://127.0.0.1:8765/local.html">打开本地评测</a>
+          <a href="https://github.com/MetaCodec/MetaCodec#本地浏览器评测">安装说明</a></div>
+      </section>
+      <section class="panel lab-card" id="runner" hidden>
+        <h2>运行评测</h2>
+        <form id="run-form">
+          <label class="stack">片源 <input id="video" type="file" accept=".mp4,.y4m,video/mp4" required></label>
+          <fieldset><legend>编码格式</legend>
+            <div class="choices" id="codec-options"></div>
+          </fieldset>
+          <div class="lab-fields">
+            <label class="stack">编码线程 <input id="threads" type="number" min="1" max="64" value="4" required></label>
+            <label class="stack">最多取前几帧 <input id="frames-limit" type="number" min="8" max="1200" value="240" required></label>
+          </div>
+          <label class="one-line"><input id="vmaf" type="checkbox"> 计算 VMAF-NEG（需 FFmpeg libvmaf）</label>
+          <button type="submit" class="bench-primary">开始评测</button>
+        </form>
+        <p id="run-status" role="status" aria-live="polite"></p>
+        <progress id="progress" aria-label="编码评测进度" hidden></progress>
+      </section>
+      <section class="panel lab-card">
+        <h2>打开已有报告</h2>
+        <p>选择 <code>codec_bench.py run</code> 或本地评测导出的 JSON。报告由浏览器直接读取。</p>
+        <label class="stack">报告 JSON <input id="import-report" type="file" accept=".json,application/json"></label>
+        <p id="report-status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <section class="curves" id="results" hidden aria-labelledby="results-title">
+      <div class="section-head">
+        <div><h2 id="results-title">评测结果</h2><p id="report-meta"></p></div>
+        <button type="button" id="download" class="bench-primary">下载报告 JSON</button>
+      </div>
+      <div class="panel lab-card">
+        <div class="report-controls">
+          <label class="stack">片源 <select id="clip"></select></label>
+          <label class="stack">纵轴指标 <select id="metric"></select></label>
+        </div>
+        <canvas id="report-chart" aria-label="码率与所选指标的曲线"></canvas>
+        <div id="chart-legend" class="legend"></div>
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">格式</th><th scope="col">档位</th><th scope="col">码率 (kb/s)</th><th scope="col">Y-PSNR (dB)</th><th scope="col">VMAF-NEG</th><th scope="col">编码 (fps)</th><th scope="col">解码 (fps)</th></tr></thead>
+          <tbody id="report-rows"></tbody></table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell site-footer"><a href="./">公开样片与实测数据</a><a href="https://github.com/MetaCodec/MetaCodec">源代码</a></footer>
+</body>
+</html>

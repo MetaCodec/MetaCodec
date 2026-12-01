@@ -156,7 +156,7 @@ def sample(source, info, codec, point, folder, args, on_reconstruction=None):
     return row
 
 
-def build_report(args):
+def build_report(args, on_point=None):
     args.ffmpeg = args.ffmpeg or vvc.backend("ffmpeg")
     args.ffprobe = args.ffprobe or vvc.backend("ffprobe")
     versions = {name: vvc.run([getattr(args, name), "-version"])[0].splitlines()[0]
@@ -196,6 +196,8 @@ def build_report(args):
                 print(f"  {codec}", file=sys.stderr)
                 points = dict.fromkeys(args.points or ENCODERS[codec].points)
                 for point in points:
+                    if on_point:
+                        on_point(codec, point)
                     clip["measurements"].append(sample(source, info, codec, point, Path(directory), args))
         clips.append(clip)
     return {"schema": 1, "versions": versions, "binary_sha256": binaries,
