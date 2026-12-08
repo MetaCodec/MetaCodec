@@ -11,33 +11,13 @@ import statistics
 import struct
 import sys
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 
 import vvc
+from encoding import ENCODERS, FFMPEG, EncodingPlan, execute_plan
 
-
-@dataclass(frozen=True)
-class Encoder:
-    executable: str
-    extension: str
-    points: tuple
-    options: tuple = ()
-    setting: str = "crf"
-    maximum: int = 63
-
-
-ENCODERS = {
-    "h264": Encoder("libx264", "h264", (18, 24, 30, 36), ("-preset", "medium"), maximum=51),
-    "h265": Encoder("libx265", "hevc", (18, 24, 30, 36), ("-preset", "medium"), maximum=51),
-    "vp9": Encoder("libvpx-vp9", "ivf", (20, 32, 44, 56), ("-cpu-used", "3", "-row-mt", "1", "-b:v", "0")),
-    "av1": Encoder("libaom-av1", "ivf", (20, 32, 44, 56), ("-cpu-used", "6", "-row-mt", "1", "-b:v", "0")),
-    "h266": Encoder("vvencapp", "vvc", (24, 30, 36, 42), ("medium",), "qp"),
-    "av2": Encoder("avmenc", "ivf", (96, 132, 168, 204), ("--cpu-used=9", "--end-usage=q"),
-                   "qp", 255),
-}
 DEFAULT_CODECS = ("h264", "h265", "vp9", "av1", "h266")
-FFMPEG = ["-hide_banner", "-nostdin", "-nostats"]
 
 
 def sha256(path):
@@ -48,23 +28,14 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def encode_clip(source, target, info, codec, point, args):
-    config = ENCODERS[codec]
+def encode_clip(source, target, info, codec, point, args, plan=None):
+    plan = plan or EncodingPlan(codec, quality=point, threads=args.threads)
+    executable = args.ffmpeg
     if codec == "h266":
-        return vvc.encode(source, target, config.options[0], point, None, args.threads,
-                          "preset", bitdepth=info.depth, executable=args.vvenc)
-    if codec == "av2":
-        return vvc.run([args.avmenc, "--ivf", "--quiet", f"--threads={args.threads}",
-                        f"--bit-depth={info.depth}", f"--input-bit-depth={info.depth}",
-                        f"--qp={point}", *config.options, "-o", str(target), str(source)])[1]
-    options = list(config.options)
-    if codec == "h265":
-        options += ["-x265-params", f"pools={args.threads}:frame-threads=1"]
-    command = [args.ffmpeg, *FFMPEG, "-v", "error", "-xerror", "-f", "yuv4mpegpipe",
-               "-i", str(source), "-map", "0:v:0", "-c:v", config.executable,
-               "-threads:v", str(args.threads), "-pix_fmt", f"+{info.pixel_format}",
-               "-crf", str(point), *options, "-f", config.extension, str(target)]
-    return vvc.run(command)[1]
+        executable = args.vvenc or vvc.backend("vvencapp")
+    elif codec == "av2":
+        executable = args.avmenc
+    return execute_plan(source, target, plan, info.depth, executable).elapsed_seconds
 
 
 def decode_clip(source, output, info, codec, args):
@@ -119,14 +90,15 @@ def packet_bytes(stream, args):
     return sum(int(line) for line in packets.splitlines() if line.strip())
 
 
-def sample(source, info, codec, point, folder, args, on_reconstruction=None):
+def sample(source, info, codec, point, folder, args, on_reconstruction=None,
+           plan=None, keep_stream=False):
     stream = folder / f"stream.{ENCODERS[codec].extension}"
     decoded = folder / "decoded.y4m"
     encode_times = []
     for repeat in range(args.encode_repeats):
         if repeat:
             stream.unlink()
-        encode_times.append(encode_clip(source, stream, info, codec, point, args))
+        encode_times.append(encode_clip(source, stream, info, codec, point, args, plan))
     decode_clip(stream, decoded, info, codec, args)
     reconstruction = vvc.y4m_info(decoded)
     if reconstruction.depth != info.depth:
@@ -151,12 +123,15 @@ def sample(source, info, codec, point, folder, args, on_reconstruction=None):
         row["vmaf_neg"] = perceptual_score(source, decoded, args)
     if on_reconstruction is not None:
         on_reconstruction(decoded)
-    stream.unlink()
+    if plan is not None:
+        row["plan"] = asdict(plan)
+    if not keep_stream:
+        stream.unlink()
     decoded.unlink()
     return row
 
 
-def build_report(args, on_point=None):
+def prepare_backends(args):
     args.ffmpeg = args.ffmpeg or vvc.backend("ffmpeg")
     args.ffprobe = args.ffprobe or vvc.backend("ffprobe")
     versions = {name: vvc.run([getattr(args, name), "-version"])[0].splitlines()[0]
@@ -178,6 +153,12 @@ def build_report(args, on_point=None):
             log, _ = vvc.run([getattr(args, name), "--help"])
             match = re.search(rf"AOMedia Project AV2 {label} [^\s]+", log)
             versions[name] = match[0] if match else name
+    return versions, binaries
+
+
+def build_report(args, on_point=None):
+    versions, binaries = prepare_backends(args)
+    codecs = tuple(dict.fromkeys(args.codecs))
     for codec in codecs:
         if args.points and any(point < 0 or point > ENCODERS[codec].maximum for point in args.points):
             raise ValueError(f"{codec} points must be from 0 to {ENCODERS[codec].maximum}")

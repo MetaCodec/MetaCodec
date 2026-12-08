@@ -5,7 +5,27 @@ MetaCodec 是面向多种视频格式的通用编解码优化架构。MetaCodec 
 - **主仓库**负责通用接入接口和可复用的优化，例如场景分析、ROI、按镜头选参和码率分配策略。评测用于验证这些策略和各编码器改动对画质、码率和速度的影响。
 - **各编码器仓库**负责格式相关的内核优化，例如块划分、运动估计、并行调度和 SIMD。编码器适配器将通用策略映射到各内核支持的参数。
 
-**当前进度**：仓库已具备六种格式的评测基线，以及基于 VVenC/VVdeC 的 H.266 编解码和调参工具。统一适配接口和共享优化模块仍在建设。
+**当前进度**：仓库已具备六种格式的评测基线，以及基于 VVenC/VVdeC 的 H.266 编解码和调参工具。已提供统一编码计划、适配层和按画质及速度约束自动选参的策略，场景分析等策略仍在建设。
+
+## 统一编码入口
+
+策略模块通过不可变的 `EncodingPlan` 指定格式、质量或目标码率、速度和线程参数，适配器负责生成并执行编码命令。`execute_plan` 返回实际命令、耗时和码流大小。
+
+```sh
+python3 encoding.py capabilities
+python3 encoding.py encode input.y4m output.hevc --codec h265 --quality 28 --speed fast
+python3 encoding.py encode input.y4m output.vvc --codec h266 --bitrate-kbps 500 --speed balanced
+```
+
+六种格式均已接入质量模式。通用速度档位和目标码率目前支持 H.264、H.265、H.266，具体能力可通过 `capabilities` 查询。不支持的选项会报错。各格式的质量刻度和速度档位需要分别评测。Python 接口的目标码率单位为 bits/s，命令行 `--bitrate-kbps` 使用 kb/s。
+
+## 通用自动选参
+
+```sh
+python3 optimization.py input.y4m output.hevc --codec h265 --points 22 28 34 --speeds fast balanced --min-psnr-y 35 --min-encode-fps 24
+```
+
+对候选参数进行全片试编码，在满足 PSNR-Y、编码 FPS 和可选解码 FPS 下限的测点中，选择视频载荷最小的一份码流。直接保存该实测码流，并输出包含测点和选中计划的 JSON。没有候选达标时退出码为 1，输出测量报告。六种格式均可选参，`--speeds` 目前适用于 H.264、H.265、H.266。结果适用于当前片源和设备，试编码耗时随候选数量增加。
 
 ## 评测入口
 

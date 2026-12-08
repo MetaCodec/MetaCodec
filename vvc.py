@@ -99,22 +99,13 @@ def run(command):
 
 def encode(source, target, preset, qp, bitrate, threads, alf, dph=False,
            bitdepth=None, executable=None):
-    command = [executable or backend("vvencapp"), "-i", str(source), "--y4m", "-o", str(target),
-               "--preset", preset, "--threads", str(threads), "-v", "1"]
-    if bitdepth is not None:
-        command += ["--internal-bitdepth", str(bitdepth)]
-    if bitrate is not None:
-        command += ["--bitrate", str(bitrate), "--passes", "2"]
-    else:
-        command += ["--qp", str(qp)]
-    if alf == "off":
-        command += ["--additional", "ALF=0 CCALF=0"]
-    if dph:
-        command += ["--decodedpicturehash", "1"]
-    _, duration = run(command)
-    if not target.stat().st_size:
-        raise ValueError("encoder produced no bitstream")
-    return duration
+    from encoding import EncodingPlan, execute_plan
+
+    plan = EncodingPlan("h266", quality=qp if bitrate is None else None,
+                        bitrate_bps=bitrate, threads=threads, preset=preset,
+                        alf=alf, decoded_picture_hash=dph)
+    return execute_plan(source, target, plan, bitdepth,
+                        executable or backend("vvencapp")).elapsed_seconds
 
 
 def decode(source, target, threads):
@@ -214,8 +205,10 @@ def benchmark(args):
         rows = measure(args.source, info, directory, args)
         report["measurements"] = rows
         if args.command == "tune":
-            candidates = [row for row in rows if row["decode_fps"] >= args.min_decode_fps
-                          and float(row["psnr_y_db"]) >= args.min_psnr_y]
+            from optimization import QualityConstraints
+
+            constraints = QualityConstraints(args.min_psnr_y, min_decode_fps=args.min_decode_fps)
+            candidates = [row for row in rows if constraints.accepts(row)]
             if not candidates:
                 json_report(report)
                 raise ValueError("no candidate met both thresholds")
