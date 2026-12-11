@@ -125,6 +125,8 @@ def sample(source, info, codec, point, folder, args, on_reconstruction=None,
         on_reconstruction(decoded)
     if plan is not None:
         row["plan"] = asdict(plan)
+        if plan.cpu_used is not None:
+            row["cpu_used"] = plan.cpu_used
     if not keep_stream:
         stream.unlink()
     decoded.unlink()

@@ -71,20 +71,26 @@ def optimize(source, output, plans: Iterable[EncodingPlan], constraints, args):
         "selected": None,
     }
     with tempfile.TemporaryDirectory() as directory:
-        streams = []
+        selected = selected_stream = None
         for index, plan in enumerate(plans):
-            print(f"Measuring {plan.codec}, quality {plan.quality}, "
-                  f"preset {plan.native_preset if plan.codec in PRESETS else 'default'}", file=sys.stderr)
+            speed_setting = (f"preset {plan.native_preset}" if plan.codec in PRESETS
+                             else f"cpu-used {plan.cpu_used}")
+            print(f"Measuring {plan.codec}, quality {plan.quality}, {speed_setting}", file=sys.stderr)
             folder = Path(directory) / str(index)
             folder.mkdir()
             row = codec_bench.sample(source, info, plan.codec, plan.quality, folder, args,
                                      plan=plan, keep_stream=True)
             report["measurements"].append(row)
-            streams.append(folder / f"stream.{ENCODERS[plan.codec].extension}")
-        selected = select_candidate(report["measurements"], constraints)
-        if selected is not None:
-            index = report["measurements"].index(selected)
-            vvc.output_file(output, lambda target: shutil.copyfile(streams[index], target))
+            stream = folder / f"stream.{ENCODERS[plan.codec].extension}"
+            candidates = (row,) if selected is None else (selected, row)
+            if select_candidate(candidates, constraints) is row:
+                if selected_stream is not None:
+                    selected_stream.unlink()
+                selected, selected_stream = row, stream
+            else:
+                stream.unlink()
+        if selected_stream is not None:
+            vvc.output_file(output, lambda target: shutil.copyfile(selected_stream, target))
             report["selected"] = selected
     return report
 
@@ -96,7 +102,7 @@ def main():
     parser.add_argument("--codec", choices=ENCODERS, required=True)
     parser.add_argument("--points", nargs="+", type=int, help="candidate CRF/QP values")
     parser.add_argument("--speeds", nargs="+", choices=SPEED_PRESETS,
-                        help="candidate speed presets, supported by H.264/H.265/H.266")
+                        help="candidate speed profiles for the selected codec")
     parser.add_argument("--min-psnr-y", type=float, required=True)
     parser.add_argument("--min-encode-fps", type=float, default=0)
     parser.add_argument("--min-decode-fps", type=float, default=0)

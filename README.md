@@ -17,15 +17,16 @@ python3 encoding.py encode input.y4m output.hevc --codec h265 --quality 28 --spe
 python3 encoding.py encode input.y4m output.vvc --codec h266 --bitrate-kbps 500 --speed balanced
 ```
 
-六种格式均已接入质量模式。通用速度档位和目标码率目前支持 H.264、H.265、H.266，具体能力可通过 `capabilities` 查询。不支持的选项会报错。各格式的质量刻度和速度档位需要分别评测。Python 接口的目标码率单位为 bits/s，命令行 `--bitrate-kbps` 使用 kb/s。
+六种格式均支持质量模式和 `fast`、`balanced`、`quality` 档。H.264、H.265、H.266 使用各自的预设。VP9、AV1、AV2 使用后端的 `cpu-used`，三档依次为 VP9 `5/3/1`、AV1 `8/6/4`、AV2 `9/8/6`。各格式的质量刻度和速度档位需要分别评测。H.264、H.265、H.266 还支持目标码率，Python 接口使用 bits/s，命令行 `--bitrate-kbps` 使用 kb/s。通过 `capabilities` 可查询支持的选项。
 
 ## 通用自动选参
 
 ```sh
 python3 optimization.py input.y4m output.hevc --codec h265 --points 22 28 34 --speeds fast balanced --min-psnr-y 35 --min-encode-fps 24
+python3 optimization.py input.y4m output.ivf --codec av1 --points 24 32 40 --speeds fast balanced quality --min-psnr-y 35
 ```
 
-对候选参数进行全片试编码，在满足 PSNR-Y、编码 FPS 和可选解码 FPS 下限的测点中，选择视频载荷最小的一份码流。直接保存该实测码流，并输出包含测点和选中计划的 JSON。没有候选达标时退出码为 1，输出测量报告。六种格式均可选参，`--speeds` 目前适用于 H.264、H.265、H.266。结果适用于当前片源和设备，试编码耗时随候选数量增加。
+对候选参数进行全片试编码，在满足 PSNR-Y、编码 FPS 和可选解码 FPS 下限的测点中，选择视频载荷最小的一份码流。直接保存该实测码流，并输出包含测点和选中计划的 JSON。没有候选达标时退出码为 1，输出测量报告。六种格式均支持用 `--speeds` 搜索多个速度档。不传 `--speeds` 时，H.264、H.265、H.266 测 `fast` 和 `balanced`，VP9、AV1 测 `balanced`，AV2 测 `fast`。试编码耗时随候选数量增加。
 
 ## 通用场景分析
 

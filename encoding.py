@@ -16,15 +16,24 @@ class Encoder:
     options: tuple = ()
     setting: str = "crf"
     maximum: int = 63
+    cpu_used: Optional[int] = None
 
 
+CPU_SPEEDS = {
+    "vp9": {"fast": 5, "balanced": 3, "quality": 1},
+    "av1": {"fast": 8, "balanced": 6, "quality": 4},
+    "av2": {"fast": 9, "balanced": 8, "quality": 6},
+}
 ENCODERS = {
     "h264": Encoder("libx264", "h264", (18, 24, 30, 36), ("-preset", "medium"), maximum=51),
     "h265": Encoder("libx265", "hevc", (18, 24, 30, 36), ("-preset", "medium"), maximum=51),
-    "vp9": Encoder("libvpx-vp9", "ivf", (20, 32, 44, 56), ("-cpu-used", "3", "-row-mt", "1", "-b:v", "0")),
-    "av1": Encoder("libaom-av1", "ivf", (20, 32, 44, 56), ("-cpu-used", "6", "-row-mt", "1", "-b:v", "0")),
+    "vp9": Encoder("libvpx-vp9", "ivf", (20, 32, 44, 56), ("-row-mt", "1", "-b:v", "0"),
+                   cpu_used=CPU_SPEEDS["vp9"]["balanced"]),
+    "av1": Encoder("libaom-av1", "ivf", (20, 32, 44, 56), ("-row-mt", "1", "-b:v", "0"),
+                   cpu_used=CPU_SPEEDS["av1"]["balanced"]),
     "h266": Encoder("vvencapp", "vvc", (24, 30, 36, 42), ("medium",), "qp"),
-    "av2": Encoder("avmenc", "ivf", (96, 132, 168, 204), ("--cpu-used=9", "--end-usage=q"), "qp", 255),
+    "av2": Encoder("avmenc", "ivf", (96, 132, 168, 204), ("--end-usage=q",), "qp", 255,
+                   cpu_used=CPU_SPEEDS["av2"]["fast"]),
 }
 FFMPEG = ["-hide_banner", "-nostdin", "-nostats"]
 SPEED_PRESETS = {"fast": "fast", "balanced": "medium", "quality": "slow"}
@@ -39,7 +48,7 @@ PRESETS = {
 class EncodingPlan:
     """A strategy's backend-independent request. Bitrate is expressed in bits/s.
 
-    Speed names select backend presets, whose costs vary across encoders.
+    Speed names select backend settings, whose costs vary across encoders.
     Threads maps to backend thread controls rather than a CPU usage limit.
     """
 
@@ -74,9 +83,8 @@ class EncodingPlan:
                 raise ValueError("bitrate_bps must be a positive integer")
         if self.speed is not None and self.preset is not None:
             raise ValueError("specify speed or preset, not both")
-        if self.speed is not None:
-            if self.codec not in PRESETS or self.speed not in SPEED_PRESETS:
-                raise ValueError(f"unsupported speed for {self.codec}: {self.speed}")
+        if self.speed is not None and self.speed not in SPEED_PRESETS:
+            raise ValueError(f"unsupported speed for {self.codec}: {self.speed}")
         if self.preset is not None and self.preset not in PRESETS.get(self.codec, ()):
             raise ValueError(f"unsupported preset for {self.codec}: {self.preset}")
         if self.alf not in ("preset", "off"):
@@ -87,6 +95,10 @@ class EncodingPlan:
     @property
     def native_preset(self):
         return self.preset or SPEED_PRESETS.get(self.speed, "medium")
+
+    @property
+    def cpu_used(self):
+        return CPU_SPEEDS.get(self.codec, {}).get(self.speed, ENCODERS[self.codec].cpu_used)
 
 
 @dataclass(frozen=True)
@@ -104,7 +116,7 @@ def capabilities(codec):
         "quality_range": [0, config.maximum],
         "bit_depths": [8, 10],
         "bitrate_bps": codec in PRESETS,
-        "speeds": list(SPEED_PRESETS) if codec in PRESETS else [],
+        "speeds": list(SPEED_PRESETS),
         "presets": list(PRESETS.get(codec, ())),
         "extension": config.extension,
     }
@@ -132,10 +144,12 @@ def encoding_command(source, target, plan, bitdepth, executable):
     if plan.codec == "av2":
         return [executable, "--ivf", "--quiet", f"--threads={plan.threads}",
                 f"--bit-depth={bitdepth}", f"--input-bit-depth={bitdepth}",
-                f"--qp={int(plan.quality)}", *config.options, "-o", str(target), str(source)]
-    options = list(config.options)
+                f"--qp={int(plan.quality)}", f"--cpu-used={plan.cpu_used}",
+                *config.options, "-o", str(target), str(source)]
     if plan.codec in ("h264", "h265"):
         options = ["-preset", plan.native_preset]
+    else:
+        options = ["-cpu-used", str(plan.cpu_used), *config.options]
     if plan.codec == "h265":
         options += ["-x265-params", f"pools={plan.threads}:frame-threads=1"]
     rate = ["-crf", str(plan.quality)]
@@ -197,6 +211,7 @@ def main():
         result = vvc.output_file(args.output, lambda path: execute_plan(args.source, path, plan, info.depth, executable))
         vvc.json_report({"plan": asdict(plan), "executable": Path(executable).name,
                          "native_preset": plan.native_preset if plan.codec in PRESETS else None,
+                         "cpu_used": plan.cpu_used,
                          "output": args.output.name, "elapsed_seconds": result.elapsed_seconds,
                          "bytes": result.bytes})
     except (OSError, ValueError) as error:

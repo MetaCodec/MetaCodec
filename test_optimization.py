@@ -41,14 +41,17 @@ class OptimizationTests(unittest.TestCase):
             source = Path(directory) / "input.y4m"
             source.write_bytes(b"YUV4MPEG2 W2 H2 F24:1 Ip C420\nFRAME\n" + bytes(6))
             output = Path(directory) / "output.h264"
-            plans = [EncodingPlan("h264", quality=20), EncodingPlan("h264", quality=30)]
+            plans = [EncodingPlan("h264", quality=quality) for quality in (20, 30, 40)]
             args = SimpleNamespace(encode_repeats=1, decode_repeats=1, decode_threads=1)
             temporary_streams = []
 
             def sample(source, info, codec, point, folder, args, plan, keep_stream):
                 self.assertTrue(keep_stream)
+                if point == 40:
+                    self.assertFalse(temporary_streams[0].exists())
+                    self.assertEqual(temporary_streams[1].exists(), expected is not None)
                 stream = folder / "stream.h264"
-                payload = b"larger-payload" if point == 20 else b"chosen"
+                payload = b"chosen" if point == 30 else b"larger-payload"
                 stream.write_bytes(payload)
                 temporary_streams.append(stream)
                 return dict(bytes=len(payload), psnr_y_db=40 if point == 20 else 35,
@@ -57,9 +60,9 @@ class OptimizationTests(unittest.TestCase):
             with patch("codec_bench.prepare_backends", return_value=({}, {})), \
                     patch("codec_bench.sample", side_effect=sample) as measure:
                 report = optimize(source, output, plans + plans, constraints, args)
-            self.assertEqual(measure.call_count, 2)
+            self.assertEqual(measure.call_count, 3)
             self.assertTrue(all(not stream.exists() for stream in temporary_streams))
-            self.assertEqual(len(report["measurements"]), 2)
+            self.assertEqual(len(report["measurements"]), 3)
             if expected is None:
                 self.assertIsNone(report["selected"])
                 self.assertFalse(output.exists())

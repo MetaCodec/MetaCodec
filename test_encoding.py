@@ -56,12 +56,35 @@ class EncodingTests(unittest.TestCase):
                 self.assertNotIn("-crf", command)
                 self.assertNotIn("--qp", command)
 
+    def test_cpu_used_profiles_preserve_rate_mode_and_default(self):
+        expected_speeds = {
+            "vp9": (5, 3, 1, 3),
+            "av1": (8, 6, 4, 6),
+            "av2": (9, 8, 6, 9),
+        }
+        for codec, values in expected_speeds.items():
+            self.assertEqual(encoding.capabilities(codec)["speeds"], ["fast", "balanced", "quality"])
+            for speed, value in zip(("fast", "balanced", "quality", None), values):
+                with self.subTest(codec=codec, speed=speed):
+                    plan = encoding.EncodingPlan(codec, quality=30, speed=speed)
+                    command = encoding.encoding_command("in.y4m", "out.ivf", plan, 10, "encoder")
+                    self.assertEqual(plan.cpu_used, value)
+                    if codec == "av2":
+                        self.assertEqual([arg for arg in command if arg.startswith("--cpu-used=")],
+                                         [f"--cpu-used={value}"])
+                        self.assertIn("--end-usage=q", command)
+                    else:
+                        self.assertEqual(command.count("-cpu-used"), 1)
+                        self.assertEqual(command[command.index("-cpu-used") + 1], str(value))
+                        self.assertEqual(command[command.index("-b:v") + 1], "0")
+
     def test_unsupported_requests_fail_before_execution(self):
         cases = [
             {"codec": "h264"},
             {"codec": "h265", "quality": 30, "bitrate_bps": 100000},
             {"codec": "av1", "bitrate_bps": 100000},
-            {"codec": "vp9", "quality": 30, "speed": "fast"},
+            {"codec": "vp9", "quality": 30, "speed": "realtime"},
+            {"codec": "av2", "quality": 30, "preset": "slow"},
             {"codec": "av2", "quality": 30.5},
             {"codec": "h264", "quality": float("nan")},
             {"codec": "h265", "quality": 52},
